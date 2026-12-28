@@ -278,12 +278,12 @@ function renderPlan(j){
   const headCls = headroom==null?"" : headroom>=0?"good":"warn";
   let html=`<div class="money">
     <div class="stat"><div class="k">Best total</div><div class="v">${money(m.best_total)}</div><div class="sub">flight + hotel</div></div>
-    <div class="stat"><div class="k">All-in estimate</div><div class="v">${money(m.best_all_in)}</div><div class="sub">+ food & transit buffer</div></div>
+    <div class="stat"><div class="k">All-in sample estimate</div><div class="v">${money(m.best_all_in)}</div><div class="sub">+ food & transit buffer</div></div>
     <div class="stat"><div class="k">All-in budget headroom</div><div class="v ${headCls}">${money(headroom)}</div><div class="sub">${j.origin}→${j.destination} · ${j.nights}n · ${j.travelers} pax</div></div>
   </div>`;
   if(m.tip) html+=`<div class="tip">${m.tip}</div>`;
   const pkgs=j.packages||[];
-  if(!pkgs.length){html+=`<div class="empty">No packages in range — raise budget or change nights.</div>`;}
+  if(!pkgs.length){html+=`<div class="empty">No sample packages available for this itinerary.</div>`;}
   else{
     html+=`<div class="list">`;
     pkgs.forEach((p,i)=>{
@@ -319,7 +319,7 @@ async function searchOnly(){
     const j=await r.json();
     if(!r.ok) throw new Error(typeof j.detail==="string"?j.detail:"Search failed");
     const deals=j.deals||[];
-    let html=`<div class="tip">${deals.length} deals · ${j.origin}→${j.destination}</div><div class="list">`;
+    let html=`<div class="tip">${deals.length} sample deals · ${j.origin}→${j.destination}</div><div class="list">`;
     deals.forEach(item=>{
       const d=item.deal||{}, sc=item.score||{};
       html+=`<article class="pkg"><div><div class="title">${d.title||d.source}</div><div class="meta">${d.kind} · ${d.source}</div>
