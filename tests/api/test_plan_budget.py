@@ -69,3 +69,43 @@ def test_lowest_cost_option_is_visible_alongside_top_ranked_offers(monkeypatch):
     assert len(data["packages"]) == 6
     assert data["money"]["best_all_in"] == 235
     assert any(p["all_in_estimate"] == 235 for p in data["packages"])
+
+
+def test_lowest_all_in_uses_entire_available_inventory(monkeypatch):
+    """A cheaper fourth option should not disappear before package scoring."""
+    from main import planner
+    from src.scorer import Deal
+
+    def inventory(kind, low):
+        return [Deal(id=f"{kind}-{i}", source=str(i), title=kind, price=price,
+                     original_price=price, kind=kind)
+                for i, price in enumerate((120, 110, 100, low))]
+    monkeypatch.setattr(planner.searcher, "search_flights", lambda *args: inventory("flight", 25))
+    monkeypatch.setattr(planner.searcher, "search_hotels", lambda *args: inventory("hotel", 30))
+    r = client.post("/api/plan", json={"destination": "LAX", "budget": 100, "nights": 1})
+    assert r.status_code == 200
+    plan = r.json()
+    assert plan["money"]["best_all_in"] == 90
+    assert plan["money"]["headroom"] == 10
+    assert any(p["flight"]["id"] == "flight-3" and p["hotel"]["id"] == "hotel-3"
+               and p["fits_budget"] for p in plan["packages"])
+
+
+def test_budget_is_a_comparison_not_a_price_source(monkeypatch):
+    low = request_plan(monkeypatch, 100)
+    high = request_plan(monkeypatch, 2000)
+    assert low["money"]["best_all_in"] == high["money"]["best_all_in"] == 1230
+    assert low["money"]["headroom"] == -1130
+    assert high["money"]["headroom"] == 770
+
+
+def test_search_rejects_negative_budget():
+    r = client.post("/api/search", json={"destination": "LAX", "budget": -1})
+    assert r.status_code == 422
+
+
+def test_planner_reports_prices_as_illustrative(monkeypatch):
+    plan = request_plan(monkeypatch, 2000)
+    assert plan["inventory_source"] == "sample"
+    assert "sample" in plan["money"]["tip"].lower()
+    assert "book" not in plan["money"]["tip"].lower()
