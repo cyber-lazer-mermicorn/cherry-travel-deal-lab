@@ -28,13 +28,13 @@ users = UserManager()
 
 class SearchRequest(BaseModel):
     destination: str
-    budget: float = 0
+    budget: float = Field(default=0, ge=0, allow_inf_nan=False)
     origin: str = "HNL"
     user_id: str = ""
 
 class PlanRequest(BaseModel):
     destination: str
-    budget: float = 0
+    budget: float = Field(default=0, ge=0, allow_inf_nan=False)
     origin: str = "HNL"
     nights: int = Field(default=4, ge=1, le=30)
     travelers: int = Field(default=1, ge=1, le=8)
@@ -104,6 +104,7 @@ async def search_deals(req: SearchRequest):
             user.use_search()
             users._save()
     return {
+        "inventory_source": "sample",
         "deals": scored,
         "count": len(scored),
         "destination": req.destination,

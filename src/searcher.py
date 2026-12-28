@@ -20,8 +20,7 @@ class DealSearcher:
     def _samples_flights(self, destination: str, budget: float, origin: str, travelers: int) -> list:
         dest = (destination or "TYO").upper()[:3]
         base = 450 if dest in {"LAX", "SFO", "SEA"} else 780 if dest in {"TYO", "NRT", "HND"} else 620
-        if budget and budget < 900:
-            base = min(base, budget * 0.55)
+        # Budget measures affordability; it never sets an inventory price.
         out = []
         carriers = ["Hawaiian", "Japan Airlines", "United", "Delta", "ANA"]
         for i, carrier in enumerate(carriers[:4]):
