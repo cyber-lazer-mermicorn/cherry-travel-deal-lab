@@ -47,3 +47,25 @@ def test_single_traveler_one_night(monkeypatch):
     assert plan["money"]["best_total"] == 545
     assert plan["money"]["best_all_in"] == 580
     assert plan["money"]["headroom"] == 420
+
+
+def test_negative_budget_is_not_treated_as_no_limit():
+    response = client.post("/api/plan", json={"destination": "LAX", "budget": -1})
+    assert response.status_code == 422
+
+
+def test_lowest_cost_option_is_visible_alongside_top_ranked_offers(monkeypatch):
+    from main import planner
+    from src.scorer import Deal
+    def inventory(kind):
+        # Paying slightly more gets a much larger rack discount and a higher score.
+        return [Deal(source=str(i), title=kind, price=price, original_price=rack, kind=kind)
+                for i, (price, rack) in enumerate([(100, 100), (110, 1000), (120, 1000)])]
+    monkeypatch.setattr(planner.searcher, "search_flights", lambda *args: inventory("flight"))
+    monkeypatch.setattr(planner.searcher, "search_hotels", lambda *args: inventory("hotel"))
+    response = client.post("/api/plan", json={"destination": "LAX", "nights": 1})
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data["packages"]) == 6
+    assert data["money"]["best_all_in"] == 235
+    assert any(p["all_in_estimate"] == 235 for p in data["packages"])

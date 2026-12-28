@@ -279,7 +279,7 @@ function renderPlan(j){
   let html=`<div class="money">
     <div class="stat"><div class="k">Best total</div><div class="v">${money(m.best_total)}</div><div class="sub">flight + hotel</div></div>
     <div class="stat"><div class="k">All-in estimate</div><div class="v">${money(m.best_all_in)}</div><div class="sub">+ food & transit buffer</div></div>
-    <div class="stat"><div class="k">Budget headroom</div><div class="v ${headCls}">${money(headroom)}</div><div class="sub">${j.origin}→${j.destination} · ${j.nights}n · ${j.travelers} pax</div></div>
+    <div class="stat"><div class="k">All-in budget headroom</div><div class="v ${headCls}">${money(headroom)}</div><div class="sub">${j.origin}→${j.destination} · ${j.nights}n · ${j.travelers} pax</div></div>
   </div>`;
   if(m.tip) html+=`<div class="tip">${m.tip}</div>`;
   const pkgs=j.packages||[];
@@ -296,7 +296,7 @@ function renderPlan(j){
           <div class="meta">${(p.flight&&p.flight.title)||"Flight"} · ${(p.hotel&&p.hotel.title)||"Hotel"}</div>
           <div class="badge-row">
             <span class="badge ${bCls}">${sc.score??"—"}/100 ${sc.verdict||""}</span>
-            <span class="badge ${p.fits_budget?"ok":"weak"}">${p.fits_budget?"Fits budget":"Over budget"}</span>
+            <span class="badge ${!j.budget?"":p.fits_budget?"ok":"weak"}">${!j.budget?"No budget set":p.fits_budget?"Fits all-in budget":"Over budget"}</span>
             ${p.savings_pct!=null?`<span class="badge">${p.savings_pct}% vs rack</span>`:""}
           </div>
         </div>

@@ -64,7 +64,13 @@ class TripPlanner:
         scored_hotels.sort(key=lambda x: x["score"]["score"], reverse=True)
         packages = self._packages(flights, hotels, budget, nights, travelers)
         packages.sort(key=lambda p: p["score"]["score"], reverse=True)
-        money = self._money_summary(packages, budget, travelers, nights)
+        # Show the lowest all-in option even when higher-discount packages outrank it.
+        shortlist = packages[:6]
+        if packages:
+            lowest_cost = min(packages, key=lambda p: p["all_in_estimate"])
+            if lowest_cost not in shortlist:
+                shortlist[-1] = lowest_cost
+        money = self._money_summary(shortlist, budget, travelers, nights)
         _ = include_activities
         return TripPlan(
             origin=origin,
@@ -72,7 +78,7 @@ class TripPlanner:
             budget=budget,
             nights=nights,
             travelers=travelers,
-            packages=packages[:6],
+            packages=shortlist,
             flights=scored_flights[:6],
             hotels=scored_hotels[:6],
             money=money,
@@ -89,7 +95,7 @@ class TripPlanner:
                 savings_pct = round((1 - total / rack) * 100, 1) if rack > 0 else 0
                 buffer = round(35 * nights * travelers, 2)
                 all_in = round(total + buffer, 2)
-                trip_score = self.scorer.score_trip(total, budget, savings_pct, 2)
+                trip_score = self.scorer.score_trip(all_in, budget, savings_pct, 2)
                 out.append({
                     "label": f"{f.source} + hotel package",
                     "total": total,
@@ -101,18 +107,18 @@ class TripPlanner:
                     "flight": f.to_dict(),
                     "hotel": h.to_dict(),
                     "score": trip_score.to_dict(),
-                    "fits_budget": budget <= 0 or total <= budget,
+                    "fits_budget": budget <= 0 or all_in <= budget,
                 })
         return out
 
     def _money_summary(self, packages, budget, travelers, nights):
         if not packages:
             return {"best_total": None, "best_all_in": None, "budget": budget, "headroom": None, "tip": "Widen dates or raise budget slightly for more options."}
-        best = min(packages, key=lambda p: p["total"])
-        headroom = round(budget - best["total"], 2) if budget else None
+        best = min(packages, key=lambda p: p["all_in_estimate"])
+        headroom = round(budget - best["all_in_estimate"], 2) if budget else None
         tip = "Strong value — book flexible fare + free-cancel hotel."
-        if budget and best["total"] > budget:
-            tip = "Over budget on total — trim nights or switch hotel tier."
+        if budget and best["all_in_estimate"] > budget:
+            tip = "Over budget on the all-in estimate — trim nights or switch hotel tier."
         elif budget and headroom is not None and headroom > budget * 0.25:
             tip = "Solid discount vs rack — good candidate to lock."
         return {

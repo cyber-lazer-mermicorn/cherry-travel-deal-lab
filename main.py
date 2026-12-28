@@ -34,7 +34,7 @@ class SearchRequest(BaseModel):
 
 class PlanRequest(BaseModel):
     destination: str
-    budget: float = 0
+    budget: float = Field(default=0, ge=0, allow_inf_nan=False)
     origin: str = "HNL"
     nights: int = Field(default=4, ge=1, le=30)
     travelers: int = Field(default=1, ge=1, le=8)
